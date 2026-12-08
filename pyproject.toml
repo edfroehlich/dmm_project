@@ -4,6 +4,11 @@ requires-python = ">=3.11,<3.15"
 version = "0.1.0"
 dependencies = [
     "dagster==1.13.32",
+    "google-api-python-client>=2.204.0",
+    "nflreadpy>=0.1.5",
+    "pandas>=3.1.2",
+    "pytrends>=4.9.2",
+    "scikit-learn>=1.9.1",
 ]
 
 [dependency-groups]
