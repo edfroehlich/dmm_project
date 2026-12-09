@@ -8,12 +8,15 @@ SUFFIX_RE = re.compile(
 )
 
 
-def normalize_spaces(text) -> str:
-    return " ".join(str(text).split())
+def normalize_text(text) -> str:
+    text = str(text).lower()
+    text = re.sub(r"\.", "", text)
+    text = re.sub(r"['’\-‐–—]", " ", text)
+    return " ".join(text.split())
 
 
 def build_name_pattern(full_name):
-    base_name = normalize_spaces(SUFFIX_RE.sub("", full_name))
+    base_name = normalize_text(SUFFIX_RE.sub("", full_name))
 
     # Allow optional comma + suffix (e.g., 'Jr.', 'III', 'II', 'IV', 'Sr.')
     pattern = (
@@ -32,8 +35,8 @@ def player_upload_counts(
     """How many NFL channel video and Short titles mention each player."""
     players = player_list.copy()
 
-    video_text = nfl_youtube_videos["title"].fillna("").str.lower()
-    shorts_text = nfl_youtube_shorts["title"].fillna("").str.lower()
+    video_text = nfl_youtube_videos["title"].fillna("").map(normalize_text)
+    shorts_text = nfl_youtube_shorts["title"].fillna("").map(normalize_text)
 
     patterns = {
         pid: build_name_pattern(name)
