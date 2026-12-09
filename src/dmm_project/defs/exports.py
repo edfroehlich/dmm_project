@@ -17,6 +17,7 @@ def csv_exports(
     player_upload_counts: pd.DataFrame,
     nfl_youtube_videos: pd.DataFrame,
     nfl_youtube_shorts: pd.DataFrame,
+    player_trends: dict[str, pd.DataFrame],
 ) -> dg.MaterializeResult:
     """Write the pipeline's results to data/ as CSVs."""
     tables = {
@@ -33,6 +34,10 @@ def csv_exports(
     DATA_DIR.mkdir(exist_ok=True)
     for name, df in tables.items():
         df.to_csv(DATA_DIR / f"{name}.csv", index=False)
+        trends_dir = DATA_DIR / "trends"
+    trends_dir.mkdir(parents=True, exist_ok=True)
+    for position, df in player_trends.items():
+        df.to_csv(trends_dir / f"{position}.csv", index=False)
 
     return dg.MaterializeResult(
         metadata={f"{name}_rows": len(df) for name, df in tables.items()}
