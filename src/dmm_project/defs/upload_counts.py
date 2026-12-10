@@ -7,6 +7,14 @@ SUFFIX_RE = re.compile(
     r",?\s+\b(?:jr\.?|sr\.?|ii|iii|iv|v)\s*$", re.IGNORECASE
 )
 
+WINDOW_START = pd.Timestamp("2024-09-05", tz="America/New_York")
+WINDOW_END = pd.Timestamp("2026-01-05", tz="America/New_York")
+
+
+def in_window(videos: pd.DataFrame) -> pd.DataFrame:
+    published = pd.to_datetime(videos["published_at"], utc=True).dt.tz_convert("America/New_York")
+    return videos.loc[(published >= WINDOW_START) & (published < WINDOW_END)]
+
 
 def normalize_text(text) -> str:
     text = str(text).lower()
@@ -28,6 +36,7 @@ def build_name_pattern(full_name):
 
 @dg.asset
 def player_upload_counts(
+    context: dg.AssetExecutionContext,
     player_list: pd.DataFrame,
     nfl_youtube_videos: pd.DataFrame,
     nfl_youtube_shorts: pd.DataFrame,
@@ -35,8 +44,17 @@ def player_upload_counts(
     """How many NFL channel video and Short titles mention each player."""
     players = player_list.copy()
 
-    video_text = nfl_youtube_videos["title"].fillna("").map(normalize_text)
-    shorts_text = nfl_youtube_shorts["title"].fillna("").map(normalize_text)
+    videos = in_window(nfl_youtube_videos)
+    shorts = in_window(nfl_youtube_shorts)
+    context.log.info(f"Videos in window: {len(videos)} of {len(nfl_youtube_videos)}")
+    context.log.info(f"Shorts in window: {len(shorts)} of {len(nfl_youtube_shorts)}")
+    context.log.info(
+        f"Oldest downloaded: video {nfl_youtube_videos['published_at'].min()}, "
+        f"short {nfl_youtube_shorts['published_at'].min()}"
+    )
+
+    video_text = videos["title"].fillna("").map(normalize_text)
+    shorts_text = shorts["title"].fillna("").map(normalize_text)
 
     patterns = {
         pid: build_name_pattern(name)
